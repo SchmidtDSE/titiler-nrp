@@ -1,10 +1,10 @@
-# titiler-stacapi, in namespace espm-157.
+# titiler-stacapi, in namespace schmidtdse.
 #   kubectl apply -k titiler-stacapi
 # ConfigMap titiler-stacapi-code is built from stacapi_earthsearch.py with a
 # hash in its name, so a changed module rolls the pods.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: espm-157
+namespace: schmidtdse
 resources:
 - deployment.yaml
 - ingress.yaml
