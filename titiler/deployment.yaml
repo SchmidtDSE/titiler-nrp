@@ -40,6 +40,9 @@ spec:
           "--host", "0.0.0.0",
           "--port", "8000",
           "--workers", "4",
+          # Restart each worker after 500 requests, returning its memory
+          # (uvicorn starts a replacement)
+          "--limit-max-requests", "500",
           "--proxy-headers",
           "--forwarded-allow-ips", "*"
         ]
@@ -65,6 +68,13 @@ spec:
         # <name>.json (internal endpoint of s3-west; the bucket is public)
         - name: TITILER_COLORMAP_URL
           value: "http://rook-ceph-rgw-nautiluss3.rook/public-titiler/colormaps"
+        # rio-tiler's thread pool defaults to 5 x the node's cores (360 on a
+        # 72-core node) per worker; fewer malloc arenas let memory freed by
+        # those threads be reused
+        - name: RIO_TILER_MAX_THREADS
+          value: "8"
+        - name: MALLOC_ARENA_MAX
+          value: "2"
         - name: CPL_TMPDIR
           value: "/tmp"
         # Fixed cache sizes per worker process, so a pod's memory levels off
