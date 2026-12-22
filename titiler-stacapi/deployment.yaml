@@ -118,18 +118,22 @@ spec:
           value: "YES"
         - name: PYTHONWARNINGS
           value: "ignore"
+        # /healthz waits behind mosaic requests when all workers are busy,
+        # so a loaded pod can take several seconds to answer. Only a pod that
+        # stays silent for about a minute is taken out of the Service, and for
+        # about two minutes is restarted.
         livenessProbe:
           httpGet: {path: /healthz, port: 8000}
           initialDelaySeconds: 30
-          periodSeconds: 10
-          timeoutSeconds: 5
-          failureThreshold: 6
+          periodSeconds: 15
+          timeoutSeconds: 10
+          failureThreshold: 8
         readinessProbe:
           httpGet: {path: /healthz, port: 8000}
           initialDelaySeconds: 10
-          periodSeconds: 5
-          timeoutSeconds: 3
-          failureThreshold: 3
+          periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 6
       volumes:
       - name: code
         configMap:
