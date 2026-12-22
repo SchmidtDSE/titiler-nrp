@@ -1,7 +1,10 @@
 # TiTiler on NRP Nautilus
 
 Map tile servers for GLEN apps and other SchmidtDSE and Boettiger Lab maps, running in
-namespace `espm-157` on the NRP Nautilus cluster.
+namespace `schmidtdse` on the NRP Nautilus cluster.
+NRP deletes Deployments after 2 weeks in namespaces not on its exception list for
+permanent services; `schmidtdse` is being added to that list. Until it is, these
+Deployments would be deleted 2 weeks after they were created.
 
 | Directory | Service | Host |
 |---|---|---|
