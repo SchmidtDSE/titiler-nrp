@@ -29,7 +29,7 @@ spec:
                 values: ["us-west"]
       containers:
       - name: titiler
-        image: ghcr.io/developmentseed/titiler:1.2.0
+        image: ghcr.io/developmentseed/titiler:2.4.1
         imagePullPolicy: Always
         command: ["uvicorn"]
         # colormaps_bucket.py (ConfigMap titiler-code) is the image's app, with
