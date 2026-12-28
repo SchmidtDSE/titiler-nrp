@@ -24,10 +24,11 @@ import logging
 import os
 import re
 import time
+import urllib.error
+import urllib.request
 from collections.abc import Sequence
 from typing import Annotated
 
-import httpx
 from fastapi import HTTPException, Query
 from rio_tiler.colormap import cmap as builtin_cmaps
 from rio_tiler.colormap import parse_color
@@ -46,7 +47,6 @@ MAX_BYTES = 4_000_000
 NAME = re.compile(r"^[a-z0-9][a-z0-9._-]{0,127}$")
 BUILTIN = set(builtin_cmaps.list())
 
-_client = httpx.Client(timeout=10.0)
 _cache = {}  # name -> (expires, colormap or None if missing)
 
 
@@ -66,19 +66,20 @@ def fetch_colormap(name):
     """The colormap stored as <name>.json, or None if the bucket has no such file."""
     url = f"{BASE_URL}/{name}.json"
     try:
-        r = _client.get(url)
-    except httpx.HTTPError as e:
+        with urllib.request.urlopen(url, timeout=10) as r:
+            body = r.read(MAX_BYTES + 1)
+    except urllib.error.HTTPError as e:
+        if e.code in (403, 404):
+            return None
+        log.warning("colormap %s: HTTP %s", url, e.code)
+        raise HTTPException(502, f"Could not fetch colormap {name}") from e
+    except OSError as e:
         log.warning("colormap %s: %s", url, e)
         raise HTTPException(502, f"Could not fetch colormap {name}") from e
-    if r.status_code in (403, 404):
-        return None
-    if r.status_code != 200:
-        log.warning("colormap %s: HTTP %s", url, r.status_code)
-        raise HTTPException(502, f"Could not fetch colormap {name}")
-    if len(r.content) > MAX_BYTES:
+    if len(body) > MAX_BYTES:
         raise HTTPException(500, f"Colormap {name} is larger than {MAX_BYTES} bytes")
     try:
-        return parse_colormap(r.text)
+        return parse_colormap(body)
     except (ValueError, TypeError, KeyError) as e:
         log.warning("colormap %s: %s", url, e)
         raise HTTPException(500, f"Colormap {name} is not a valid colormap") from e
@@ -116,3 +117,4 @@ def colormap_params(
 
 # Every tiler endpoint takes its colormap from ColorMapParams
 app.dependency_overrides[ColorMapParams] = colormap_params
+
